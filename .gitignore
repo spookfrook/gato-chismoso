@@ -1,0 +1,12 @@
+.build/
+dist/
+.DS_Store
+.swiftpm/
+.env
+.env.*
+!.env.example
+*.m4a
+*.caf
+*-health.json
+*-transcription.json
+credentials.plist

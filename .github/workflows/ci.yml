@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run core tests
+        run: ./scripts/test.sh
+      - name: Build app
+        run: ./scripts/build-app.sh
+      - name: Verify bundle
+        run: |
+          plutil -lint "dist/Gato Chismoso.app/Contents/Info.plist"
+          codesign --verify --deep --strict "dist/Gato Chismoso.app"

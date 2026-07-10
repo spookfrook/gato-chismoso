@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>es</string>
+  <key>CFBundleDisplayName</key>
+  <string>Gato Chismoso</string>
+  <key>CFBundleExecutable</key>
+  <string>gato-chismoso</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.spookfrook.gatochismoso</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>Gato Chismoso</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.productivity</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>13.0</string>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Gato Chismoso graba tu voz junto con el audio de la Mac para conservar ambos lados de la llamada.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Gato Chismoso captura el audio que reproduce tu Mac para grabar ambos lados de la llamada.</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>Gato Chismoso usa este permiso únicamente para capturar el audio de la Mac. No guarda video de tu pantalla.</string>
+  <key>NSUserNotificationAlertStyle</key>
+  <string>alert</string>
+</dict>
+</plist>
