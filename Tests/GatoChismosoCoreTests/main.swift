@@ -111,11 +111,13 @@ private func runTests() throws {
     let toneB = root.appendingPathComponent("tone-b.caf")
     let stemA = root.appendingPathComponent("tone-a.m4a")
     let stemB = root.appendingPathComponent("tone-b.m4a")
+    let baselineMix = root.appendingPathComponent("mixed-baseline.m4a")
     let mixed = root.appendingPathComponent("mixed.m4a")
     try makeTone(at: toneA, frequency: 440)
     try makeTone(at: toneB, frequency: 660)
     try waitFor { try await AudioProcessor.exportM4A(source: toneA, destination: stemA) }
     try waitFor { try await AudioProcessor.exportM4A(source: toneB, destination: stemB) }
+    try waitFor { try await AudioProcessor.mix(sources: [stemA, stemB], destination: baselineMix) }
     try waitFor {
         try await AudioProcessor.mix(
             sources: [stemA, stemB],
@@ -124,11 +126,16 @@ private func runTests() throws {
         )
     }
 
+    let baselineAsset = AVURLAsset(url: baselineMix)
     let mixedAsset = AVURLAsset(url: mixed)
+    let baselineDuration = try waitFor { try await baselineAsset.load(.duration) }
     let mixedDuration = try waitFor { try await mixedAsset.load(.duration) }
     let mixedTracks = try waitFor { try await mixedAsset.loadTracks(withMediaType: .audio) }
     try expect(FileManager.default.fileExists(atPath: mixed.path), "native mix should create an m4a")
-    try expect(mixedDuration.seconds > 1.2, "native mix should preserve per-track start offsets")
+    try expect(
+        mixedDuration.seconds > baselineDuration.seconds + 0.15,
+        "native mix should preserve per-track start offsets"
+    )
     try expect(!mixedTracks.isEmpty, "native mix should contain audio")
 }
 
