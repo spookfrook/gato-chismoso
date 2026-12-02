@@ -10,3 +10,11 @@ dist/
 *-health.json
 *-transcription.json
 credentials.plist
+
+# Contexto y sesiones de esta máquina
+STATE.md
+CONTEXT.md
+.context/
+context/
+*-raw.txt
+.gato-marcas/

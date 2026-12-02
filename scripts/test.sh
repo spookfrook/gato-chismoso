@@ -18,7 +18,7 @@ swiftc \
   -framework ScreenCaptureKit \
   -framework Security \
   "$ROOT"/Sources/GatoChismosoCore/*.swift \
-  "$ROOT/Tests/GatoChismosoCoreTests/main.swift" \
+  "$ROOT"/Tests/GatoChismosoCoreTests/*.swift \
   -o "$OUT"
 
 "$OUT"

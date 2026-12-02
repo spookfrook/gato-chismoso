@@ -14,9 +14,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run core tests
         run: ./scripts/test.sh
-      - name: Build app
-        run: ./scripts/build-app.sh
-      - name: Verify bundle
+      - name: Package Universal app
+        run: ./scripts/package-release.sh
+      - name: Verify bundle and release artifact
         run: |
           plutil -lint "dist/Gato Chismoso.app/Contents/Info.plist"
           codesign --verify --deep --strict "dist/Gato Chismoso.app"
+          archs="$(lipo -archs "dist/Gato Chismoso.app/Contents/MacOS/gato-chismoso")"
+          [[ "$archs" == *arm64* && "$archs" == *x86_64* ]]
+          if /usr/libexec/PlistBuddy -c 'Print :LSUIElement' "dist/Gato Chismoso.app/Contents/Info.plist" >/dev/null 2>&1; then
+            echo "LSUIElement must stay absent so Gato Chismoso appears in the Dock" >&2
+            exit 1
+          fi
+          cd dist
+          shasum -a 256 -c Gato-Chismoso-*-macos-universal.zip.sha256

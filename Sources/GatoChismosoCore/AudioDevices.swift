@@ -24,7 +24,7 @@ public enum AudioDeviceService {
     }
 
     public static func microphone(id: String?) -> AVCaptureDevice? {
-        if let id, let selected = AVCaptureDevice(uniqueID: id) {
+        if let id, let selected = AVCaptureDevice(uniqueID: id), selected.isConnected {
             return selected
         }
         return AVCaptureDevice.default(for: .audio)

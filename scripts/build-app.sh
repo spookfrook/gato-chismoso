@@ -8,7 +8,7 @@ APP="$ROOT/dist/Gato Chismoso.app"
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
-ICON_SOURCE="$ROOT/assets/gato-chismoso-icon.png"
+ICON_SOURCE="$ROOT/assets/identidad-2026-11/dock.png"
 ICONSET="$ROOT/.build/GatoChismoso.iconset"
 RELEASE_DIR="$ROOT/.build/release"
 BINARY="$RELEASE_DIR/gato-chismoso"
@@ -56,10 +56,17 @@ rm -rf "$APP"
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$BINARY" "$MACOS/gato-chismoso"
 cp "$ROOT/Support/Info.plist" "$CONTENTS/Info.plist"
-cp "$ICON_SOURCE" "$RESOURCES/gato-chismoso-icon.png"
-cp "$ROOT/assets/onboarding/permissions.png" "$RESOURCES/onboarding-permissions.png"
-cp "$ROOT/assets/onboarding/folders.png" "$RESOURCES/onboarding-folders.png"
-cp "$ROOT/assets/onboarding/ready.png" "$RESOURCES/onboarding-ready.png"
+if [[ -n "${GATO_RELEASE_VERSION:-}" ]]; then
+  if /usr/libexec/PlistBuddy -c 'Print :GatoReleaseVersion' "$CONTENTS/Info.plist" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Set :GatoReleaseVersion $GATO_RELEASE_VERSION" "$CONTENTS/Info.plist"
+  else
+    /usr/libexec/PlistBuddy -c "Add :GatoReleaseVersion string $GATO_RELEASE_VERSION" "$CONTENTS/Info.plist"
+  fi
+fi
+if [[ -n "${GATO_BUILD_NUMBER:-}" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GATO_BUILD_NUMBER" "$CONTENTS/Info.plist"
+fi
+sips -z 256 256 "$ROOT/assets/identidad-2026-11/personaje.png" --out "$RESOURCES/gato-chismoso-icon.png" >/dev/null
 
 rm -rf "$ICONSET"
 mkdir -p "$ICONSET"

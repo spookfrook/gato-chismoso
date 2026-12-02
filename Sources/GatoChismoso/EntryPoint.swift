@@ -13,7 +13,7 @@ private struct CLIOptions {
     var shouldTranscribe = true
     var provider: TranscriptionProvider?
     var language: String? = "es"
-    var speakers: Int? = 2
+    var speakers: Int?
     var recordingsDirectory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("files/m4a", isDirectory: true)
     var transcriptsDirectory = FileManager.default.homeDirectoryForCurrentUser
@@ -79,8 +79,9 @@ private func printUsageAndExit() -> Never {
 
     CLI:
       gato-chismoso record [--name NAME] [--duration SECONDS] [--no-transcribe]
-          [--provider elevenlabs|openai|none] [--lang es] [--speakers 2]
+          [--provider elevenlabs|openai|none] [--lang es] [--speakers COUNT]
       gato-chismoso doctor
+      gato-chismoso recover CARPETA_DE_SESION CARPETA_NUEVA
     """)
     exit(0)
 }
@@ -107,7 +108,7 @@ private func runDoctor() -> Int32 {
 
 private func ensureDirectory(_ url: URL) -> Bool {
     do {
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try FileProtection.ensurePrivateDirectory(at: url)
         return true
     } catch {
         return false
@@ -117,6 +118,19 @@ private func ensureDirectory(_ url: URL) -> Bool {
 private func runCLI(args: [String]) {
     guard let command = args.first else { printUsageAndExit() }
     if command == "doctor" { exit(runDoctor()) }
+    if command == "recover" {
+        guard args.count == 3 else { fputs("Uso: gato-chismoso recover CARPETA_DE_SESION CARPETA_NUEVA\n", stderr); exit(2) }
+        Task {
+            do {
+                let result = try await CaptureRecovery.export(from: URL(fileURLWithPath: args[1], isDirectory: true),
+                                                              into: URL(fileURLWithPath: args[2], isDirectory: true))
+                for warning in result.warnings { fputs("Aviso: \(warning)\n", stderr) }
+                print(result.url.path)
+                exit(0)
+            } catch { fputs("\(error.localizedDescription)\n", stderr); exit(1) }
+        }
+        dispatchMain()
+    }
     guard command == "record" else { printUsageAndExit() }
 
     let options = CLIOptions.parse(Array(args.dropFirst()))
@@ -124,8 +138,17 @@ private func runCLI(args: [String]) {
         for: TranscriptionProvider.elevenLabs.rawValue
     ) == nil ? .none : .elevenLabs
     let provider = options.shouldTranscribe ? (options.provider ?? defaultProvider) : .none
+    let conversationTitle = options.name
+        .map(ConversationName.normalizedTitle)
+        .flatMap { $0.isEmpty ? nil : $0 }
+    let recordingIdentifier = ConversationName.recordingIdentifier()
+    let baseName = conversationTitle.map {
+        ConversationName.baseName(for: $0, recordingIdentifier: recordingIdentifier)
+    } ?? "gato-chismoso-\(recordingIdentifier)"
     let configuration = RecordingConfiguration(
-        baseName: options.name ?? RecordingConfiguration.defaultBaseName(),
+        baseName: baseName,
+        conversationTitle: conversationTitle,
+        recordingIdentifier: recordingIdentifier,
         recordingsDirectory: options.recordingsDirectory,
         transcriptsDirectory: options.transcriptsDirectory,
         provider: provider,
@@ -137,7 +160,9 @@ private func runCLI(args: [String]) {
     Task {
         do {
             let recorder = try GatoRecorder(configuration: configuration)
+            let presence = RecordingPresence()
             try await recorder.start { print($0) }
+            presence.begin()
 
             let semaphore = DispatchSemaphore(value: 0)
             signal(SIGINT, SIG_IGN)
@@ -151,8 +176,9 @@ private func runCLI(args: [String]) {
             DispatchQueue.global().async {
                 semaphore.wait()
                 Task {
+                    defer { presence.end() }
                     do {
-                        let result = try await recorder.stop { print($0) }
+                        let result = try await recorder.stop(sourcesStopped: presence.end) { print($0) }
                         print("Guardado: \(result.audioURL.path)")
                         for warning in result.warnings { fputs("WARN: \(warning)\n", stderr) }
                         exit(0)
@@ -177,12 +203,12 @@ private struct GatoChismosoEntryPoint {
     @MainActor
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
-        if arguments.isEmpty {
+        if arguments.isEmpty || arguments.contains("--preview-directory") {
             let app = NSApplication.shared
             let delegate = GatoChismosoAppDelegate()
             retainedDelegate = delegate
             app.delegate = delegate
-            app.setActivationPolicy(.accessory)
+            app.setActivationPolicy(.regular)
             app.run()
         } else {
             runCLI(args: arguments)
